@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Rewind · Recovery control plane</title>
+    <style>
+      :root {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #e9ecf5;
+        background: #090b12;
+        font-size: 15px;
+        font-synthesis: none;
+        --muted: #8d95aa;
+        --line: #242938;
+        --panel: #10141e;
+        --violet: #a58bff;
+        --mint: #7ce3bd;
+        --amber: #ffca70;
+        --red: #ff7b88
+      }
+
+      * {
+        box-sizing: border-box
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(ellipse at 70% -10%, #222343 0, transparent 42%), #090b12
+      }
+
+      button,
+      input {
+        font: inherit
+      }
+
+      button {
+        cursor: pointer
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        min-height: 100vh
+      }
+
+      .rail {
+        border-right: 1px solid var(--line);
+        padding: 27px 17px;
+        background: #0b0e16
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin: 0 10px 38px;
+        font-weight: 700;
+        letter-spacing: -.03em
+      }
+
+      .logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        background: linear-gradient(145deg, #c3b1ff, #7452df);
+        display: grid;
+        place-items: center;
+        color: #171126;
+        font-size: 18px
+      }
+
+      .workspace-label {
+        color: #737d93;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: .16em;
+        padding: 0 11px 11px
+      }
+
+      .nav {
+        display: grid;
+        gap: 5px
+      }
+
+      .nav a {
+        padding: 11px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #939bb0;
+        font-size: 13px
+      }
+
+      .nav a.active {
+        background: #1a1b2d;
+        color: #ddd3ff
+      }
+
+      .nav a span {
+        display: inline-block;
+        width: 22px;
+        color: #aaa0d1
+      }
+
+      .rail-foot {
+        position: fixed;
+        bottom: 20px;
+        width: 190px;
+        border-top: 1px solid var(--line);
+        padding: 15px 10px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.6;
+        overflow-wrap: anywhere
+      }
+
+      main {
+        padding: 32px clamp(20px, 4vw, 60px) 60px;
+        max-width: 1500px;
+        width: 100%;
+        margin: 0 auto
+      }
+
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 34px
+      }
+
+      .eyebrow {
+        color: var(--violet);
+        font-size: 11px;
+        letter-spacing: .15em;
+        text-transform: uppercase
+      }
+
+      .top h1 {
+        font-size: clamp(25px, 3vw, 38px);
+        letter-spacing: -.045em;
+        margin: 9px 0 6px
+      }
+
+      .sub {
+        color: var(--muted);
+        font-size: 13px
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 9px
+      }
+
+      .refresh,
+      .quiet,
+      .primary {
+        color: #e6e5ef;
+        border: 1px solid #313648;
+        background: #151925;
+        border-radius: 8px;
+        padding: 10px 13px;
+        font-size: 12px
+      }
+
+      .refresh:hover,
+      .quiet:hover {
+        border-color: #6556a1
+      }
+
+      .refresh {
+        display: flex;
+        gap: 8px;
+        align-items: center
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        background: var(--mint);
+        box-shadow: 0 0 10px #6ae3b5
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px;
+        margin-bottom: 17px
+      }
+
+      .card,
+      .panel {
+        background: linear-gradient(145deg, #111621, #0e121b);
+        border: 1px solid var(--line);
+        border-radius: 12px
+      }
+
+      .card {
+        padding: 17px
+      }
+
+      .card-label {
+        font-size: 11px;
+        color: var(--muted)
+      }
+
+      .card-value {
+        margin-top: 11px;
+        font-size: 26px;
+        font-weight: 620;
+        letter-spacing: -.04em
+      }
+
+      .card-note {
+        margin-top: 6px;
+        color: #6f7890;
+        font-size: 10px
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr);
+        gap: 15px
+      }
+
+      .panel {
+        padding: 19px;
+        margin-bottom: 15px
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 17px
+      }
+
+      .panel h2 {
+        font-size: 14px;
+        margin: 0;
+        font-weight: 600
+      }
+
+      .caption {
+        color: var(--muted);
+        font-size: 11px
+      }
+
+      .timeline {
+        height: 145px;
+        position: relative;
+        border-bottom: 1px solid #33394b;
+        border-left: 1px solid #33394b;
+        margin: 4px 3px 18px 32px;
+        background: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, #ffffff08 36px)
+      }
+
+      .timeline svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible
+      }
+
+      .axis {
+        position: absolute;
+        left: -32px;
+        top: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #6f7890;
+        font-size: 9px
+      }
+
+      .steps {
+        display: flex;
+        justify-content: space-between;
+        color: #71798e;
+        font-size: 9px;
+        margin-left: 31px
+      }
+
+      .legend {
+        display: flex;
+        gap: 18px;
+        margin-top: 15px;
+        color: var(--muted);
+        font-size: 10px
+      }
+
+      .legend i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px
+      }
+
+      .table-wrap {
+        overflow: auto
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 11px;
+        white-space: nowrap
+      }
+
+      th {
+        text-align: left;
+        color: #757f97;
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        font-weight: 500;
+        padding: 0 10px 11px
+      }
+
+      td {
+        border-top: 1px solid #202635;
+        padding: 11px 10px;
+        color: #cdd2df
+      }
+
+      tr[data-id] {
+        cursor: pointer
+      }
+
+      tr[data-id]:hover td {
+        background: #ffffff08
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b5a5ff
+      }
+
+      .pill {
+        font-size: 9px;
+        padding: 4px 7px;
+        border: 1px solid #3b315e;
+        border-radius: 99px;
+        color: #ccbaff;
+        background: #211b33
+      }
+
+      .pill.safe {
+        border-color: #285b4a;
+        background: #13271f;
+        color: var(--mint)
+      }
+
+      .pill.warn {
+        border-color: #705336;
+        background: #292015;
+        color: var(--amber)
+      }
+
+      .empty {
+        padding: 23px 8px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 12px
+      }
+
+      .effect {
+        padding: 12px 0;
+        border-top: 1px solid #202635;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px
+      }
+
+      .effect strong {
+        display: block;
+        font-size: 11px;
+        font-weight: 550
+      }
+
+      .effect small {
+        display: block;
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 9px
+      }
+
+      .effect-state {
+        font-size: 9px;
+        color: var(--mint)
+      }
+
+      .effect-state.unknown {
+        color: var(--amber)
+      }
+
+      .branch-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid #202635;
+        font-size: 11px
+      }
+
+      .branch-line {
+        height: 28px;
+        border-left: 1px solid #6d5ca6;
+        margin-left: 5px
+      }
+
+      .branch-dot {
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--violet);
+        border-radius: 50%;
+        margin-left: -5px;
+        background: #111
+      }
+
+      .primary {
+        background: #7054d8;
+        border-color: #8069e4;
+        color: white
+      }
+
+      .primary:hover {
+        background: #8069e4
+      }
+
+      .small-input {
+        width: 112px;
+        background: #0c1019;
+        border: 1px solid #30364a;
+        border-radius: 7px;
+        padding: 8px;
+        color: #ddd;
+        font-size: 11px
+      }
+
+      .notice {
+        position: fixed;
+        right: 20px;
+        bottom: 18px;
+        background: #1b2030;
+        border: 1px solid #333b52;
+        border-radius: 9px;
+        padding: 12px 15px;
+        color: #e7e9f2;
+        font-size: 12px;
+        display: none;
+        max-width: min(420px, calc(100vw - 40px));
+        box-shadow: 0 8px 36px #0009;
+        z-index: 3
+      }
+
+      .drawer {
+        position: fixed;
+        inset: 0;
+        background: #0009;
+        display: none;
+        justify-content: flex-end;
+        z-index: 2
+      }
+
+      .drawer.open {
+        display: flex
+      }
+
+      .drawer-body {
+        width: min(560px, 100%);
+        height: 100%;
+        overflow: auto;
+        background: #10141e;
+        border-left: 1px solid var(--line);
+        padding: 25px
+      }
+
+      .drawer-body pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 11px/1.55 ui-monospace, monospace;
+        color: #c6cce0;
+        background: #0a0d14;
+        padding: 15px;
+        border-radius: 9px
+      }
+
+      .close {
+        float: right
+      }
+
+      .footer {
+        color: #626b80;
+        font-size: 10px;
+        padding: 3px 2px 18px
+      }
+
+      @media(max-width:960px) {
+        .shell {
+          grid-template-columns: 64px 1fr
+        }
+
+        .rail {
+          padding: 20px 9px
+        }
+
+        .brand {
+          margin: 0 7px 38px
+        }
+
+        .brand-name,
+        .workspace-label,
+        .nav .nav-name,
+        .rail-foot {
+          display: none
+        }
+
+        .nav a {
+          text-align: center;
+          padding: 12px 5px
+        }
+
+        .nav a span {
+          width: auto
+        }
+
+        .layout {
+          grid-template-columns: 1fr
+        }
+
+        .grid {
+          grid-template-columns: repeat(2, 1fr)
+        }
+      }
+
+      @media(max-width:600px) {
+        .shell {
+          display: block
+        }
+
+        .rail {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          height: 55px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          display: flex;
+          align-items: center;
+          padding: 7px 12px
+        }
+
+        .brand {
+          margin: 0 14px 0 0
+        }
+
+        .logo {
+          width: 28px;
+          height: 28px
+        }
+
+        .nav {
+          display: flex;
+          gap: 2px
+        }
+
+        .nav a {
+          padding: 9px
+        }
+
+        .nav a.active {
+          background: #1a1b2d
+        }
+
+        .top {
+          align-items: flex-start;
+          margin-bottom: 22px
+        }
+
+        .top h1 {
+          font-size: 26px
+        }
+
+        .top .sub {
+          max-width: 240px;
+          line-height: 1.5
+        }
+
+        .actions {
+          flex-direction: column;
+          align-items: flex-end
+        }
+
+        .refresh {
+          padding: 8px
+        }
+
+        .quiet {
+          display: none
+        }
+
+        main {
+          padding: 22px 14px
+        }
+
+        .grid {
+          gap: 8px
+        }
+
+        .card {
+          padding: 12px
+        }
+
+        .card-value {
+          font-size: 22px
+        }
+
+        .panel {
+          padding: 14px
+        }
+
+        .timeline {
+          height: 122px
+        }
+
+        th,
+        td {
+          padding-left: 7px;
+          padding-right: 7px
+        }
+      }
+
+      #human-resolution label {
+        display: block;
+        margin: 9px 0 4px
+      }
+
+      #human-resolution .small-input {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-height: 36px
+      }
+
+      #human-resolution select.small-input {
+        width: 100%
+      }
+
+    </style>
+  </head>
+
+  <body>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <div class="logo">↶</div><span class="brand-name">rewind</span>
+        </div>
+        <div>
+          <div class="workspace-label">Workspace</div>
+          <nav class="nav"><a class="active" href="#overview"><span>◈</span><span class="nav-name">Overview</span></a><a
+              href="#checkpoints"><span>◷</span><span class="nav-name">Checkpoints</span></a><a
+              href="#effects"><span>⇄</span><span class="nav-name">Effect ledger</span></a><a
+              href="#branches"><span>⑂</span><span class="nav-name">Branches</span></a></nav>
+        </div>
+        <div class="rail-foot">LOCAL CHECKPOINT STORE<br><span id="store-path">Loading…</span></div>
+      </aside>
+      <main>
+        <header class="top">
+          <div>
+            <div class="eyebrow">Recovery control plane</div>
+            <h1>Execution overview</h1>
+            <div class="sub">Inspect durable boundaries and make an evidence-based recovery decision.</div>
+          </div>
+          <div class="actions"><span class="caption"><i class="status-dot"></i> Local store connected</span><button
+              class="refresh" id="refresh">↻ <span>Refresh data</span></button></div>
+        </header>
+        <section class="grid" aria-label="Runtime counts">
+          <article class="card">
+            <div class="card-label">Committed checkpoints</div>
+            <div class="card-value" id="cp-count">—</div>
+            <div class="card-note">Verified from local store</div>
+          </article>
+          <article class="card">
+            <div class="card-label">Runs observed</div>
+            <div class="card-value" id="run-count">—</div>
+            <div class="card-note">Distinct run identifiers</div>
+          </article>
+          <article class="card">
+            <div class="card-label">Execution branches</div>
+            <div class="card-value" id="branch-count">—</div>
+            <div class="card-note">Across checkpoint history</div>
+          </article>
+          <article class="card">
+            <div class="card-label">Effects needing review</div>
+            <div class="card-value" id="effect-count">—</div>
+            <div class="card-note">Unresolved ledger states</div>
+          </article>
+        </section>
+        <div class="layout">
+          <div>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Checkpoint history</h2><span class="caption">Step boundaries by branch</span>
+              </div>
+              <div class="timeline" role="img" aria-label="Checkpoint step timeline">
+                <div class="axis"><span>latest</span><span>middle</span><span>earlier</span></div><svg id="chart"
+                  viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+              </div>
+              <div class="steps"><span>First saved boundary</span><span>Run progression</span><span>Latest</span></div>
+              <div class="legend" id="chart-legend" aria-label="Branches shown in checkpoint timeline"></div>
+            </section>
+            <section class="panel" id="checkpoints">
+              <div class="panel-head">
+                <h2>Recent checkpoints</h2><span class="caption" id="cp-caption">Select a row to inspect</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Checkpoint</th>
+                      <th>Run / branch</th>
+                      <th>Step</th>
+                      <th>Reason</th>
+                      <th>Integrity</th>
+                      <th>Created</th>
+                    </tr>
+                  </thead>
+                  <tbody id="checkpoints-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel" id="branches">
+              <div class="panel-head">
+                <h2>Execution lineage</h2><span class="caption">Branch from a selected safe point</span>
+              </div>
+              <div id="branch-list"></div>
+            </section>
+          </div>
+          <div>
+            <section class="panel" id="effects">
+              <div class="panel-head">
+                <h2>External effect ledger</h2><span class="caption">Provider actions persist across rewinds</span>
+              </div>
+              <div id="effect-list"></div>
+              <div id="effect-detail"
+                style="display:none;border-top:1px solid #242938;margin-top:12px;padding-top:13px">
+                <h3 style="font-size:12px;margin:0 0 8px">State transition evidence</h3>
+                <pre id="effect-history"></pre>
+                <div id="human-resolution" style="display:none">
+                  <h3 style="font-size:12px">Human resolution</h3>
+                  <p class="caption">Record evidence and a decision. This does not redispatch, compensate, or erase the
+                    external action.</p><label class="caption" for="resolution-outcome">Observed outcome</label><select
+                    id="resolution-outcome" class="small-input">
+                    <option value="completed">Operation completed</option>
+                    <option value="not_executed">Operation did not execute</option>
+                  </select><label class="caption" for="resolution-actor">Authorized reviewer</label><input
+                    id="resolution-actor" class="small-input" autocomplete="off"><label class="caption"
+                    for="resolution-justification">Justification</label><input id="resolution-justification"
+                    class="small-input" style="width:100%"><label class="caption" for="resolution-evidence">Evidence
+                    reference</label><input id="resolution-evidence" class="small-input" style="width:100%"><button
+                    id="resolve-effect" class="primary" style="margin-top:10px">Record resolution</button>
+                </div>
+              </div>
+            </section>
+            <section class="panel" id="costs">
+              <div class="panel-head">
+                <h2>Recorded usage &amp; cost</h2><span class="caption">No inferred pricing</span>
+              </div>
+              <div id="usage-summary" class="caption">Loading recorded usage…</div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Recovery inspection</h2><span class="caption">Read-only safety check</span>
+              </div>
+              <div class="caption" style="line-height:1.7;margin-bottom:14px">Select a checkpoint to verify its content,
+                compare workspace state, and find unresolved provider operations. Inspection does not resume an agent.
+              </div><button class="primary" id="inspect" disabled>Inspect selected checkpoint</button>
+              <div id="recovery-result" class="caption" style="margin-top:13px"></div>
+              <div
+                style="border-top:1px solid #242938;margin-top:16px;padding-top:13px;display:flex;gap:7px;flex-wrap:wrap">
+                <label class="caption" for="branch-name" style="align-self:center">Alternative branch name</label><input
+                  class="small-input" id="branch-name" value="recovery" aria-label="Alternative branch name"><button
+                  class="quiet" id="fork" disabled>Fork selected checkpoint</button></div>
+            </section>
+            <div class="footer">Runtime records only · No benchmark results or savings are inferred here.</div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Checkpoint details">
+      <div class="drawer-body"><button class="quiet close" id="close">Close</button>
+        <h2 style="margin-top:36px">Checkpoint detail</h2>
+        <pre id="detail"></pre>
+      </div>
+    </div>
+    <div class="notice" id="notice" role="status"></div>
+    <script>
+      let data = { checkpoints: [], effects: [] }, selected = null; const $ = id => document.getElementById(id), unresolved = new Set(["INTENT", "DISPATCHED", "UNKNOWN", "RECONCILING", "MANUAL_REVIEW_REQUIRED"]);
+      function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) } function notify(s) { const n = $("notice"); n.textContent = s; n.style.display = "block"; setTimeout(() => n.style.display = "none", 4200) }
+      async function api(url, options = {}) { const r = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } }); const v = await r.json(); if (!r.ok) throw Error(v.error || r.statusText); return v }
+      async function load() { try { data = await api("/api/overview"); render() } catch (e) { notify("Could not read local store: " + e.message) } }
+      function render() {
+        const cps = data.checkpoints || [], effects = data.effects || []; $("store-path").textContent = data.store; $("cp-count").textContent = cps.length; $("run-count").textContent = data.runs.length; $("branch-count").textContent = data.branches.length; $("effect-count").textContent = effects.filter(e => unresolved.has(e.state)).length; const usage = data.usage || { input_tokens: 0, output_tokens: 0, cost_by_currency: {} }; const currencies = Object.entries(usage.cost_by_currency || {}).map(([currency, v]) => `${esc(currency)} · estimated ${esc(v.estimated)} / actual ${esc(v.actual)}`).join("<br>"); $("usage-summary").innerHTML = `Input tokens: ${usage.input_tokens.toLocaleString()}<br>Output tokens: ${usage.output_tokens.toLocaleString()}${currencies ? "<br>" + currencies : "<br>No cost amounts recorded."}${(usage.input_tokens + usage.output_tokens) === 0 ? "<br>No usage records yet." : ""}`;
+        const rows = [...cps].sort((a, b) => b.created_at - a.created_at).slice(0, 12); $("checkpoints-body").innerHTML = rows.length ? rows.map(cp => `<tr data-id="${esc(cp.checkpoint_id)}"><td class="mono">${esc(cp.checkpoint_id)}</td><td>${esc(cp.run_id)}<br><span class="caption">${esc(cp.branch_id)}</span></td><td>${cp.step}</td><td>${esc(cp.reason)}</td><td><span class="pill safe">COMMITTED</span></td><td>${new Date(cp.created_at * 1000).toLocaleString()}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">No committed checkpoints in this store.</td></tr>`;
+        document.querySelectorAll("tr[data-id]").forEach(row => row.addEventListener("click", () => select(row.dataset.id)));
+        $("effect-list").innerHTML = effects.length ? [...effects].reverse().slice(0, 8).map(e => `<div class="effect" role="button" tabindex="0" data-effect="${esc(e.operation_id)}"><div><strong>${esc(e.operation)} <span class="caption">· ${esc(e.provider)}</span></strong><small>${esc(e.run_id)} / ${esc(e.branch_id)} · ${esc(e.operation_id)} · ${e.attempt_count || 0} attempts</small></div><span class="effect-state ${unresolved.has(e.state) ? "unknown" : ""}">${esc(e.state)}</span></div>`).join("") : `<div class="empty">No external effects recorded.</div>`;
+        document.querySelectorAll("[data-effect]").forEach(row => { row.onclick = () => showEffect(row.dataset.effect); row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showEffect(row.dataset.effect) } } });
+        $("branch-list").innerHTML = data.branch_records.length ? data.branch_records.map((b, i) => `<div class="branch-row"><span class="branch-dot" style="${i ? "border-color:#7ce3bd" : ""}"></span><span>${esc(b.branch_id)}</span><span class="caption">${b.parent_branch ? "from " + esc(b.parent_branch) : "root"}</span></div>`).join("") : `<div class="empty">Branches appear after the first checkpoint.</div>`; draw(cps)
+      }
+      function draw(cps) { const svg = $("chart"); if (!cps.length) { svg.innerHTML = "<text x='300' y='75' text-anchor='middle' fill='#758098' font-size='12'>No checkpoint data</text>"; return } const groups = {}; for (const cp of cps) (groups[cp.branch_id] ??= []).push(cp); let out = ""; $("chart-legend").innerHTML = Object.keys(groups).map((branch, i) => `<span><i style="background:${i ? "#7ce3bd" : "#a58bff"}"></i>${esc(branch)}</span>`).join(""); Object.entries(groups).forEach(([branch, items], i) => { items.sort((a, b) => a.step - b.step); const max = Math.max(1, ...items.map(c => c.step)), points = items.map((c, n) => `${items.length === 1 ? 300 : n * 580 / (items.length - 1) + 10},${135 - c.step / max * 118}`).join(" "); const color = i ? "#7ce3bd" : "#a58bff"; out += `<polyline fill="none" stroke="${color}" stroke-width="2" opacity=".88" points="${points}"/>` + items.map((c, n) => `<circle cx="${items.length === 1 ? 300 : n * 580 / (items.length - 1) + 10}" cy="${135 - c.step / max * 118}" r="3.5" fill="${color}"/>`).join("") }); svg.innerHTML = out }
+      async function select(id) { selected = id; $("inspect").disabled = false; $("fork").disabled = false; $("cp-caption").textContent = id; try { const detail = await api("/api/checkpoints/" + encodeURIComponent(id)); $("detail").textContent = JSON.stringify(detail, null, 2); $("drawer").classList.add("open") } catch (e) { notify(e.message) } }
+      let selectedEffect = null; async function showEffect(id) { selectedEffect = id; try { const d = await api("/api/effects/" + encodeURIComponent(id)); $("effect-detail").style.display = "block"; $("effect-history").textContent = JSON.stringify(d.history, null, 2); const needs = unresolved.has(d.effect.state); $("human-resolution").style.display = needs ? "block" : "none"; $("effect-detail").scrollIntoView({ block: "nearest" }) } catch (e) { notify(e.message) } }
+      $("resolve-effect").onclick = async () => { if (!selectedEffect) return; const payload = { operation_id: selectedEffect, outcome: $("resolution-outcome").value, actor: $("resolution-actor").value, justification: $("resolution-justification").value, evidence: $("resolution-evidence").value }; try { await api("/api/effects/resolve", { method: "POST", body: JSON.stringify(payload) }); notify("Human resolution recorded"); await load(); await showEffect(selectedEffect) } catch (e) { notify(e.message) } };
+      $("close").onclick = () => $("drawer").classList.remove("open"); $("drawer").onclick = e => { if (e.target.id === "drawer") $("drawer").classList.remove("open") }; $("refresh").onclick = load;
+      $("inspect").onclick = async () => { if (!selected) return; $("recovery-result").textContent = "Verifying manifest, blobs, workspace drift, and effects…"; try { const r = await api("/api/recovery-inspect", { method: "POST", body: JSON.stringify({ checkpoint_id: selected }) }); $("recovery-result").innerHTML = `<span class="pill ${r.ready ? "safe" : "warn"}">${r.ready ? "READY FOR REVIEW" : "MANUAL REVIEW REQUIRED"}</span><p>Manifest and blobs verified: ${r.integrity_verified ? "yes" : "no"}<br>Workspace drift entries: ${r.workspace_drift.length}<br>Unresolved effects: ${r.unresolved_effects.length}</p>${r.workspace_drift.map(esc).join("<br>")}`; notify("Recovery inspection complete") } catch (e) { $("recovery-result").textContent = e.message } };
+      $("fork").onclick = async () => { if (!selected) return; const name = $("branch-name").value.trim(); if (!name) { notify("Enter a branch name first"); return } try { const branch = await api("/api/fork", { method: "POST", body: JSON.stringify({ checkpoint_id: selected, name }) }); notify("Created branch " + branch.branch_id); await load() } catch (e) { notify(e.message) } };
+      load();
+    </script>
+  </body>
+
+</html>
