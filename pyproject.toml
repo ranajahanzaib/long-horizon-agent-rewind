@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-rewind"
+version = "0.1.0"
+description = "Durable checkpoint and recovery primitives for long-running Python agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Rana Jahanzaib" }]
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/ranajahanzaib/long-horizon-agent-rewind"
+Repository = "https://github.com/ranajahanzaib/long-horizon-agent-rewind"
+Issues = "https://github.com/ranajahanzaib/long-horizon-agent-rewind/issues"
+
+[project.scripts]
+rewind = "agent_rewind.cli:main"
+rewind-dashboard = "agent_rewind.dashboard:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/agent_rewind"]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["python/tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

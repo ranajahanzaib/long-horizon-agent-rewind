@@ -1,0 +1,14 @@
+{
+  "name": "rewind-workspace",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @rewind/dashboard dev",
+    "build": "pnpm --filter @rewind/dashboard build",
+    "typecheck": "pnpm --filter @rewind/dashboard typecheck",
+    "start": "pnpm --filter @rewind/dashboard start"
+  }
+}
