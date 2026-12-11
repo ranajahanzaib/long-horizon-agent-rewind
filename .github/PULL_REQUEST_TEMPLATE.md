@@ -1,10 +1,15 @@
-Fixes #<issue_number_goes_here>
+## Summary
 
-> It's a good idea to open an issue first for discussion.
+Describe the user-facing change and the problem it solves.
 
-**Description**
-A brief summary of what this PR does and why.
+## Validation
 
 - [ ] Tests pass
-- [ ] README updated if needed
-- [ ] No breaking changes (or described below)
+- [ ] Documentation reflects behavior changes
+- [ ] Security and recovery implications are described
+
+## Compatibility
+
+Describe any migration, configuration, or compatibility impact.
+
+<!-- Add “Fixes #123” here when this change closes an issue. -->

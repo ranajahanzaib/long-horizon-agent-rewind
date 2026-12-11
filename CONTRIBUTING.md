@@ -1,46 +1,31 @@
-## Contributing
+# Contributing
 
-We welcome contributions of all kinds to improve this project! Here's how you can get involved:
+Contributions to Rewind are welcome. Changes should keep recovery behavior explicit, preserve external-effect history, and describe limits that affect safety. All contributors are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
+## Development setup
 
-2. **Clone Your Fork**: Clone the forked repository to your local machine:
+Requirements: Python 3.11 or newer, Node.js 20.9 or newer, [uv](https://docs.astral.sh/uv/), and pnpm 12.29.0.
 
-   ```bash
-   git clone <repo_url>
-   cd repo_dir
-   ```
+```bash
+uv sync --locked
+pnpm install --frozen-lockfile
+uv run pytest
+uv run python examples/recovery_demo.py
+uv build
+pnpm typecheck
+pnpm build
+```
 
-3. **Create a Branch**: Create a new branch for your feature or bug fix:
+The test suite and demonstration run without model or provider credentials. The demonstration uses a deterministic synthetic provider; it is not a live integration or benchmark result.
 
-   ```bash
-   git checkout -b feature-name
-   ```
+## Submitting a change
 
-4. **Make Changes**: Make your changes to the codebase. Be sure to follow existing code style and conventions.
+1. Fork the repository and create a focused branch.
+2. Add or update tests for behavior changes.
+3. Run the checks listed above.
+4. Update user-facing documentation when commands, APIs, guarantees, or limitations change.
+5. Open a pull request that describes the problem, change, and checks performed. Link related issues when applicable.
 
-5. **Commit Changes**: Commit your changes with a clear and descriptive message:
+Use a Conventional Commit subject, such as `fix: reject unsafe effect retries` or `docs: clarify local recovery limits`.
 
-   ```bash
-   git commit -m "Add detailed description of the changes"
-   ```
-
-6. **Push Changes**: Push your changes to your fork:
-
-   ```bash
-   git push origin feature-name
-   ```
-
-7. **Submit a Pull Request**: Open a pull request from your branch to the main repository's branch. Include a detailed description of your changes and the problem they solve.
-
-8. **Review and Feedback**: Participate in the review process. Make any requested changes, and your contribution will be merged!
-
-### Guidelines
-
-- Ensure your code follows the existing style and conventions.
-- Include tests for any new functionality or bug fixes.
-- Write clear, concise commit messages and pull request descriptions.
-
-### Issues
-
-Feel free to report bugs or suggest enhancements by creating an issue. Be sure to include detailed information about the problem and, if possible, steps to reproduce it.
+Do not commit API keys, credentials, private user data, local stores, or generated build artifacts. Report security vulnerabilities using the process in [SECURITY.md](.github/SECURITY.md), not a public issue.
